@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { chapterApi, favoriteApi, novelApi, readingRecordApi } from '@/api'
@@ -26,6 +26,8 @@ const chapterLoading = ref(false)
 const favoriting = ref(false)
 const isFavorited = ref(false)
 const activeTab = ref<'catalog' | 'comment'>('catalog')
+/** 目录/评论区容器，用于「点评论后滚到这里」 */
+const tabsRef = ref<HTMLElement | null>(null)
 const lastChapterId = ref<number | null>(null)
 
 /** 章节目录分页 */
@@ -113,13 +115,20 @@ async function toggleFavorite() {
   }
 }
 
-function readChapter(chapterId: number) {
-  router.push({ path: `/read/${chapterId}`, query: { novelId: String(novelId.value) } })
+/** 点目录里的某一章：从头开始读（resume=0） */
+function readChapter(chapterId: number, resume = false) {
+  router.push({
+    path: `/read/${chapterId}`,
+    query: resume
+      ? { novelId: String(novelId.value), resume: '1' }
+      : { novelId: String(novelId.value) },
+  })
 }
 
 async function startReading() {
   if (lastChapterId.value) {
-    readChapter(lastChapterId.value)
+    // 继续阅读：带 resume=1，阅读器会恢复上次读到的滚动位置
+    readChapter(lastChapterId.value, true)
     return
   }
   if (firstChapterId.value) {
@@ -138,6 +147,50 @@ async function startReading() {
     /* 落到下面的提示 */
   }
   ElMessage.info('这本小说还没有章节')
+}
+
+/**
+ * 滚动到「目录 / 评论」区域。
+ * 注意：页面的滚动容器是 AppLayout 里的 .content（overflow-y:auto），
+ * 不是 window，所以不能用 window.scrollTo，要往上找最近的可滚动祖先。
+ */
+function scrollToTabs() {
+  const el = tabsRef.value
+  if (!el) return
+  const offset = 12
+  let node: HTMLElement | null = el.parentElement
+  while (node) {
+    const style = getComputedStyle(node)
+    if (
+      /(auto|scroll)/.test(style.overflowY) &&
+      node.scrollHeight > node.clientHeight + 4
+    ) {
+      node.scrollTo({
+        top:
+          el.getBoundingClientRect().top -
+          node.getBoundingClientRect().top +
+          node.scrollTop -
+          offset,
+        behavior: 'smooth',
+      })
+      return
+    }
+    node = node.parentElement
+  }
+  const doc = document.scrollingElement as HTMLElement | null
+  const scroller = doc ?? document.documentElement
+  scroller.scrollTo({
+    top: el.getBoundingClientRect().top + scroller.scrollTop - offset,
+    behavior: 'smooth',
+  })
+}
+
+/** 点「评论」按钮：切到评论 Tab 并滚过去（只切换不滚会让人找不到） */
+async function goComments() {
+  activeTab.value = 'comment'
+  await nextTick()
+  // 目录网格换成评论列表后高度会变，等两帧布局稳定再滚
+  requestAnimationFrame(() => requestAnimationFrame(scrollToTabs))
 }
 
 onMounted(async () => {
@@ -210,7 +263,7 @@ onMounted(async () => {
             >
               {{ isFavorited ? '★ 已收藏' : '☆ 收藏' }}
             </el-button>
-            <el-button size="large" @click="activeTab = 'comment'">评论</el-button>
+            <el-button size="large" @click="goComments">评论</el-button>
           </div>
         </div>
       </div>
@@ -225,6 +278,7 @@ onMounted(async () => {
         </p>
       </div>
 
+      <div ref="tabsRef" class="detail__tabs-wrap">
       <el-tabs v-model="activeTab" class="detail__tabs">
         <el-tab-pane :label="`目录（${chapterTotal}）`" name="catalog">
           <div v-loading="chapterLoading" class="catalog">
@@ -260,6 +314,7 @@ onMounted(async () => {
           <CommentSection :novel-id="novelId" />
         </el-tab-pane>
       </el-tabs>
+      </div>
     </div>
   </div>
 </template>
@@ -430,5 +485,45 @@ onMounted(async () => {
 .catalog__name {
   flex: 1;
   min-width: 0;
+}
+
+/* ===== 手机端适配：只影响 <=760px，桌面端样式完全不变 ===== */
+@media (max-width: 760px) {
+  .detail__hero {
+    padding: 18px 14px 20px;
+  }
+
+  .detail__hero-content {
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .detail__cover {
+    flex-basis: auto;
+    width: 128px;
+    border-radius: 12px;
+  }
+
+  .detail__title {
+    margin-bottom: 8px;
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .detail__tags,
+  .detail__meta,
+  .detail__stats {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .catalog__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail__actions :deep(.el-button) {
+    flex: 1;
+  }
 }
 </style>

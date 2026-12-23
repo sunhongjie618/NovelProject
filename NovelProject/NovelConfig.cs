@@ -17,8 +17,8 @@ namespace NovelProject
             builder.Property(n => n.Status).IsRequired().HasDefaultValue(1);
             builder.Property(n => n.WordCount).IsRequired().HasDefaultValue(0);
             builder.Property(n => n.ChapterCount).IsRequired().HasDefaultValue(0);
-            builder.Property(n => n.PublishTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
-            builder.Property(n => n.LastUpdateTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
+            builder.Property(n => n.PublishTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
+            builder.Property(n => n.LastUpdateTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
             builder.Property(n => n.ClickCount).IsRequired().HasDefaultValue(0);
             builder.Property(n => n.FavoriteCount).IsRequired().HasDefaultValue(0);
             builder.Property(n => n.IsDeleted).IsRequired().HasDefaultValue(false);

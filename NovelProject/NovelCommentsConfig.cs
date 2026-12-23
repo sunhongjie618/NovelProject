@@ -13,7 +13,7 @@ namespace NovelProject
             builder.Property(c => c.NovelId).IsRequired();
             builder.Property(c => c.ChapterId).IsRequired(false);
             builder.Property(c => c.Content).IsRequired().IsUnicode().HasMaxLength(500);
-            builder.Property(c => c.CreateTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
+            builder.Property(c => c.CreateTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
             builder.Property(c => c.LikeCount).IsRequired().HasDefaultValue(0);
             builder.Property(c => c.IsDeleted).IsRequired().HasDefaultValue(false);
 

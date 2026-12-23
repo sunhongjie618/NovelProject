@@ -8,6 +8,7 @@ import {
   Fold,
   Grid,
   HomeFilled,
+  Menu,
   Notebook,
   Reading,
   Star,
@@ -23,6 +24,11 @@ const auth = useAuthStore()
 const collapsed = ref(false)
 const authVisible = ref(false)
 const authMode = ref<'login' | 'register'>('login')
+
+/** 手机端抽屉：仅 <=860px 生效，桌面端永远为 false（按钮不显示） */
+const mobileOpen = ref(false)
+/** 内容区滚动容器：切页面时要把它滚回顶部（window 不负责滚动） */
+const contentRef = ref<HTMLElement | null>(null)
 
 function openAuth(mode: 'login' | 'register' = 'login') {
   authMode.value = mode
@@ -63,6 +69,7 @@ const needLoginPaths = ['/bookshelf', '/history', '/my-novels']
 const menuTick = ref(0)
 
 function onMenuSelect(path: string) {
+  mobileOpen.value = false
   if (needLoginPaths.includes(path) && !auth.isLogin) {
     openAuth('login')
     menuTick.value += 1
@@ -111,6 +118,16 @@ watch(
   },
 )
 
+watch(
+  () => route.path,
+  () => {
+    mobileOpen.value = false
+    // 换页面时内容区回到顶部：滚动容器是 .content 而不是 window，
+    // 不重置的话从列表页（已滚到下面）点进详情页会停在下半截
+    contentRef.value?.scrollTo({ top: 0 })
+  },
+)
+
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   void signalR.disconnect()
@@ -119,7 +136,9 @@ onUnmounted(() => {
 
 <template>
   <div class="app-layout" :class="{ 'is-collapsed': collapsed }">
-    <aside class="sidebar">
+    <div v-if="mobileOpen" class="sidebar-mask" @click="mobileOpen = false" />
+
+    <aside class="sidebar" :class="{ 'is-open': mobileOpen }">
       <div class="brand" @click="router.push('/')">
         <img src="/images/leaf.svg" alt="冰柏叶小说库" class="brand__logo" />
         <span v-show="!collapsed" class="brand__text">冰柏叶小说库</span>
@@ -147,6 +166,10 @@ onUnmounted(() => {
 
     <div class="main">
       <header class="topbar">
+        <button class="menu-btn" type="button" aria-label="打开菜单" @click="mobileOpen = true">
+          <el-icon><Menu /></el-icon>
+        </button>
+
         <div class="topbar__right">
           <el-dropdown v-if="auth.isLogin" @command="onUserCommand">
             <template #dropdown>
@@ -167,7 +190,7 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <main class="content">
+      <main ref="contentRef" class="content">
         <router-view />
       </main>
     </div>
@@ -306,5 +329,91 @@ onUnmounted(() => {
 .content {
   flex: 1;
   overflow-y: auto;
+}
+
+/* 手机端菜单按钮：桌面端不显示 */
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+  color: #1f2d3d;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+}
+
+.menu-btn:hover {
+  color: var(--app-green);
+  background: var(--app-green-soft);
+}
+
+.sidebar-mask {
+  display: none;
+}
+
+/* ===== 手机端适配：只影响 <=860px，桌面端样式完全不变 ===== */
+@media (max-width: 860px) {
+  .app-layout {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1200;
+    width: 232px;
+    flex-basis: 232px;
+    transform: translateX(-100%);
+    transition: transform 0.24s ease;
+    box-shadow: 8px 0 32px rgba(15, 23, 32, 0.18);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  /* 手机端忽略桌面端「收起菜单」的状态，抽屉一律 232px */
+  .is-collapsed .sidebar {
+    width: 232px;
+    flex-basis: 232px;
+  }
+
+  .sidebar-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: block;
+    background: rgba(12, 18, 26, 0.42);
+  }
+
+  .collapse-btn {
+    display: none;
+  }
+
+  .topbar {
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .topbar__right {
+    width: auto;
+  }
+
+  .brand {
+    height: 56px;
+    padding: 0 16px;
+  }
 }
 </style>

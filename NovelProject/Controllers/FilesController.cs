@@ -61,7 +61,8 @@ namespace NovelProject.Controllers
                 }
                 //生成完整的访问URL
                 var baseUrl = $"{Request.Scheme}://{Request.Host}";
-                var fileUrl = $"{baseUrl}/pictures/{fileName}";
+                //var fileUrl = $"{baseUrl}/pictures/{fileName}";
+                var fileUrl = $"/pictures/{fileName}";
 
                 return Ok(ApiResponse<FileUploadResult>.Success(new FileUploadResult
                 {

@@ -110,7 +110,7 @@ async function doRegister() {
             <img src="/images/leaf.svg" alt="冰柏叶小说库" class="auth-panel__logo" />
             <div>
               <div class="auth-panel__brand">冰柏叶小说库</div>
-              <div class="auth-panel__slogan">登录后可以收藏、评论、上传小说与私信</div>
+              <div class="auth-panel__slogan">登录后可以收藏、评论、上传小说</div>
             </div>
           </div>
 
@@ -244,9 +244,10 @@ async function doRegister() {
 
 .auth-panel {
   position: relative;
-  width: 400px;
+  width: min(400px, calc(100vw - 32px));
   max-width: 100%;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: #fff;
   border-radius: 18px;

@@ -201,7 +201,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("PublishTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 982, DateTimeKind.Utc).AddTicks(7993));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -239,7 +239,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("CreateTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 984, DateTimeKind.Utc).AddTicks(3192));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<long>("NovelId")
                         .HasColumnType("bigint");
@@ -330,7 +330,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("CreateTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 988, DateTimeKind.Utc).AddTicks(6750));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -413,12 +413,12 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("LastUpdateTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 993, DateTimeKind.Utc).AddTicks(635));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime>("PublishTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 992, DateTimeKind.Utc).AddTicks(9815));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
@@ -546,7 +546,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("RegisterTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 994, DateTimeKind.Utc).AddTicks(1571));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -588,7 +588,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("CreateTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 995, DateTimeKind.Utc).AddTicks(1433));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -632,7 +632,7 @@ namespace NovelProject.Migrations
                     b.Property<DateTime>("LastReadTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValue(new DateTime(2026, 11, 27, 5, 1, 7, 996, DateTimeKind.Utc).AddTicks(4407));
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<long>("NovelId")
                         .HasColumnType("bigint");

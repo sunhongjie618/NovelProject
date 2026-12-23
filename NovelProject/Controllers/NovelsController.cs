@@ -109,20 +109,24 @@ namespace NovelProject.Controllers
             {
                 return BadRequest(ApiResponse<long>.Fail("小说分类不存在!"));
             }
-            var NovelExist = await ctx.Novels.AnyAsync(n => n.Title == request.Title);
+            var NovelExist = await ctx.Novels.AnyAsync(n => n.Title == request.Title&&!n.IsDeleted);
             if (NovelExist)
             {
                 return BadRequest(ApiResponse<long>.Fail("小说名已被使用!"));
             }
+            if (!string.IsNullOrWhiteSpace(request.AuthorName)&&request.AuthorName.Length > 20)
+            {
+                return BadRequest(ApiResponse<long>.Fail("作者名长度不能超过20"));
+            }
             var novel = new Novels
             {
-                CategoryId=request.CategoryId,
-                Title=request.Title,
-                Status=1,
-                CoverUrl=request.CoverUrl,
-                Description=request.Description,
-                AuthorId=userId,
-                AuthorName=nickName
+                CategoryId = request.CategoryId,
+                Title = request.Title,
+                Status = 1,
+                CoverUrl = request.CoverUrl,
+                Description = request.Description,
+                AuthorId = userId,
+                AuthorName = string.IsNullOrWhiteSpace(request.AuthorName) ? nickName : request.AuthorName!.Trim()
             };
             novel.PublishTime = DateTime.UtcNow;
 
@@ -174,6 +178,12 @@ namespace NovelProject.Controllers
                     return BadRequest(ApiResponse<long>.Fail("不存在这种小说分类!"));
                 }
                 novel.CategoryId = request.CategoryId.Value;
+            }
+            if (!string.IsNullOrWhiteSpace(request.AuthorName))
+            {
+                if (request.AuthorName.Length > 20)
+                    return BadRequest(ApiResponse<long>.Fail("作者名长度不能超过20"));
+                novel.AuthorName = request.AuthorName.Trim();
             }
 
             if (!string.IsNullOrEmpty(request.Title))

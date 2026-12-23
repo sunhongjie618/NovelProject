@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
@@ -115,9 +115,7 @@ onMounted(() => {
       <template v-if="auth.isLogin">
         <div class="section-header">
           <div class="section-title">我的收藏</div>
-          <el-button link type="primary" @click="router.push('/bookshelf')">
-            全部收藏 →
-          </el-button>
+          <button class="more-btn" @click="router.push('/bookshelf')">全部收藏</button>
         </div>
 
         <div v-if="loading.favorites" class="fav-row">
@@ -156,9 +154,7 @@ onMounted(() => {
       <!-- 热门点击（带左上角排序小标） -->
       <div class="section-header">
         <div class="section-title">热门点击</div>
-        <el-button link type="primary" @click="router.push('/novels?sort=click')">
-          更多 →
-        </el-button>
+        <button class="more-btn" @click="router.push('/novels?sort=click')">更多</button>
       </div>
 
       <el-skeleton v-if="loading.hottest" :rows="3" animated />
@@ -175,9 +171,7 @@ onMounted(() => {
       <!-- 最新更新 -->
       <div class="section-header">
         <div class="section-title">最新更新</div>
-        <el-button link type="primary" @click="router.push('/novels?sort=update')">
-          更多 →
-        </el-button>
+        <button class="more-btn" @click="router.push('/novels?sort=update')">更多</button>
       </div>
 
       <el-skeleton v-if="loading.latest" :rows="4" animated />
@@ -193,6 +187,39 @@ onMounted(() => {
 .home-notice {
   max-width: 1240px;
   margin: 12px auto 0;
+}
+
+/* 「更多 / 全部收藏」：细边框小按钮，悬停变浅灰 */
+.more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  color: #59636e;
+  background: #fff;
+  border: 1px solid #e5e9ef;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.more-btn:hover {
+  background: #f5f7fa;
+  border-color: #d9dfe6;
+  color: #303133;
+}
+
+.more-btn:active {
+  background: #eceff2;
 }
 
 .hero {

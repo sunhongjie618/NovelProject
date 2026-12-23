@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, ArrowLeft, ArrowUp, List, SetUp, Reading } from '@element-plus/icons-vue'
 import { chapterApi } from '@/api'
@@ -20,6 +20,71 @@ const catalogPageSize = 100
 const catalogTotal = ref(0)
 const settingVisible = ref(false)
 
+/** 正文滚动容器：切章后要把它拉回顶部 */
+const bodyRef = ref<HTMLElement | null>(null)
+
+/** 当前真正渲染出来的章节 id：保存滚动位置要用它（路由上的 chapterId 在切章瞬间已经是新的了） */
+const shownChapterId = ref(0)
+
+/* ---------------- 阅读进度：记住每章读到哪一屏 ---------------- */
+
+const SCROLL_KEY = 'READER_SCROLL'
+
+function readProgress(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(SCROLL_KEY)
+    return raw ? (JSON.parse(raw) as Record<string, number>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveProgress(id: number, top: number) {
+  if (!id) return
+  const all = readProgress()
+  all[String(id)] = Math.round(top)
+  // 只保留最近 200 章，防止 localStorage 无限膨胀（超了按插入顺序淘汰最老的）
+  const keys = Object.keys(all)
+  if (keys.length > 200) {
+    for (const key of keys.slice(0, keys.length - 200)) delete all[key]
+  }
+  try {
+    localStorage.setItem(SCROLL_KEY, JSON.stringify(all))
+  } catch {
+    /* 隐私模式下写入会抛异常，忽略即可 */
+  }
+}
+
+function saveCurrentScroll() {
+  const el = bodyRef.value
+  if (!el || !shownChapterId.value) return
+  saveProgress(shownChapterId.value, el.scrollTop)
+}
+
+// 滚动时防抖保存，避免每个像素都写一次 localStorage
+let saveTimer: number | undefined
+function onBodyScroll() {
+  if (saveTimer) return
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined
+    saveCurrentScroll()
+  }, 400)
+}
+
+/**
+ * 决定这次进章节停在哪儿：
+ * - URL 带 resume=1（详情页/历史页的「继续阅读」）→ 回到上次读到的位置
+ * - 其它情况（从目录点别的章、点上一章/下一章）→ 回到顶部
+ */
+function applyInitialScroll() {
+  const el = bodyRef.value
+  if (!el) return
+  const wantResume = route.query.resume === '1'
+  const saved = wantResume ? readProgress()[String(chapterId.value)] : undefined
+  el.scrollTo({ top: typeof saved === 'number' ? saved : 0 })
+  window.scrollTo({ top: 0 })
+}
+
 /** 阅读设置（只存在本地，不落库） */
 const settings = ref({
   fontSize: 18,
@@ -35,6 +100,11 @@ async function loadChapter() {
   try {
     const detail = await chapterApi.detail(chapterId.value, novelId.value || undefined)
     chapter.value = detail
+    shownChapterId.value = chapterId.value
+
+    // 内容渲染完再定位：resume 时恢复上次位置，否则回到顶部
+    await nextTick()
+    applyInitialScroll()
 
     // 后端只在带 novelId 时才写阅读记录，链接里没有就补回来
     if (!hasNovelId.value && detail.novelId) {
@@ -43,6 +113,10 @@ async function loadChapter() {
     } else {
       await loadCatalog(novelId.value)
     }
+
+    // 目录加载会改 DOM 高度，再补一次，避免刚恢复的位置被撑开
+    await nextTick()
+    applyInitialScroll()
   } finally {
     loading.value = false
   }
@@ -90,9 +164,18 @@ function selectChapter(item: ChapterListItem) {
   goto(item.chapterId)
 }
 
-watch(chapterId, loadChapter)
+watch(chapterId, () => {
+  // 切章前先把这一章读到的位置存下来，下次「继续阅读」才能回到这儿
+  saveCurrentScroll()
+  void loadChapter()
+})
 
 onMounted(loadChapter)
+
+onBeforeUnmount(() => {
+  if (saveTimer) window.clearTimeout(saveTimer)
+  saveCurrentScroll()
+})
 </script>
 
 <template>
@@ -122,7 +205,7 @@ onMounted(loadChapter)
     </header>
 
     <!-- 正文 -->
-    <main v-loading="loading" class="reader__body">
+    <main ref="bodyRef" v-loading="loading" class="reader__body" @scroll="onBodyScroll">
       <article
         class="reader__article"
         :style="{ fontSize: settings.fontSize + 'px', lineHeight: settings.lineHeight }"
@@ -379,5 +462,49 @@ onMounted(loadChapter)
   width: 44px;
   text-align: right;
   color: #909399;
+}
+
+/* ===== 手机端适配：只影响 <=760px，桌面端样式完全不变 ===== */
+@media (max-width: 760px) {
+  .reader__bar {
+    height: 46px;
+    flex: 0 0 46px;
+    padding: 0 12px;
+  }
+
+  .reader__bar-title {
+    max-width: 42vw;
+    font-size: 12px;
+  }
+
+  .reader__body {
+    padding: 16px 14px 104px;
+  }
+
+  .reader__title {
+    margin: 4px 0 18px;
+  }
+
+  /* 浮动按钮改成底部悬浮条，避免挡住正文 */
+  .reader__float {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    flex-direction: row;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 6px 24px rgba(15, 23, 32, 0.16);
+    backdrop-filter: blur(8px);
+  }
+
+  .float-btn {
+    flex: 1;
+    width: auto;
+    height: 46px;
+    font-size: 11px;
+    border-radius: 10px;
+  }
 }
 </style>

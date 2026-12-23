@@ -88,6 +88,8 @@ export interface AddNovelRequest {
   title: string
   coverUrl: string
   description: string
+  /** 笔名：后端最长为 20 字符；不传或空串则回退成登录账号的昵称 */
+  authorName?: string
 }
 
 export interface UpdateNovelRequest {
@@ -95,6 +97,8 @@ export interface UpdateNovelRequest {
   title?: string
   coverUrl?: string
   description?: string
+  /** 笔名：后端传空不会清空，最长 20 字符 */
+  authorName?: string
   status?: number
 }
 

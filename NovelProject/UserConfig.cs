@@ -10,7 +10,7 @@ namespace NovelProject
             builder.ToTable("T_Users");
             builder.Property(u => u.NickName).IsUnicode().HasMaxLength(20);
             builder.Property(u => u.AvatarUrl).HasMaxLength(500);
-            builder.Property(u=>u.RegisterTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
+            builder.Property(u => u.RegisterTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
             builder.Property(u => u.LastLoginTime).IsRequired(false);
             builder.Property(u => u.IsDeleted).IsRequired().HasDefaultValue(false);
             builder.HasIndex(u => u.NickName); // 按昵称搜索用户

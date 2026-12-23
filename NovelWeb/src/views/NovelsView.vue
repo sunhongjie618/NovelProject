@@ -147,7 +147,7 @@ watch(
           v-model="keyword"
           placeholder="搜索书名或作者"
           clearable
-          style="width: 220px"
+          class="novels-search"
           @keyup.enter="doSearch"
         >
           <template #suffix>
@@ -324,5 +324,37 @@ watch(
 .pager__hint {
   font-size: 12px;
   color: #909399;
+}
+
+.novels-search {
+  width: 220px;
+}
+
+/* ===== 手机端适配：只影响 <=760px，桌面端样式完全不变 ===== */
+@media (max-width: 760px) {
+  .sort-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .sort-bar__left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sort-chips {
+    flex-wrap: wrap;
+  }
+
+  .novels-search {
+    width: 100%;
+  }
+
+  .sort-chip,
+  .filter-chip {
+    font-size: 12px;
+  }
 }
 </style>

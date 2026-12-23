@@ -12,7 +12,7 @@ namespace NovelProject
             builder.Property(r => r.UserId).IsRequired();
             builder.Property(r => r.NovelId).IsRequired();
             builder.Property(r => r.LastReadChapterId);
-            builder.Property(r=>r.LastReadTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
+            builder.Property(r => r.LastReadTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
             builder.Property(r => r.IsDeleted).IsRequired().HasDefaultValue(false);
 
             builder.HasIndex(r => new { r.UserId, r.NovelId }).IsUnique();

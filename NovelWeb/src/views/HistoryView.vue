@@ -44,7 +44,8 @@ function open(item: ReadingRecordItem) {
   if (item.lastReadChapterId) {
     router.push({
       path: `/read/${item.lastReadChapterId}`,
-      query: { novelId: String(item.novelId) },
+      // resume=1：告诉阅读器「这是继续阅读」，要恢复到上次读到的那一屏
+      query: { novelId: String(item.novelId), resume: '1' },
     })
   } else {
     router.push(`/novels/${item.novelId}`)

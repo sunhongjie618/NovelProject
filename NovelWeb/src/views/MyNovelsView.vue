@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Plus, Upload } from '@element-plus/icons-vue'
@@ -25,6 +25,7 @@ const createVisible = ref(false)
 const creating = ref(false)
 const createForm = reactive({
   title: '',
+  authorName: '',
   categoryId: undefined as number | undefined,
   coverUrl: '',
   description: '',
@@ -69,6 +70,7 @@ function coverOf(item: NovelListItem) {
 
 function openCreate() {
   createForm.title = ''
+  createForm.authorName = ''
   createForm.categoryId = undefined
   createForm.coverUrl = ''
   createForm.description = ''
@@ -93,6 +95,7 @@ const editSaving = ref(false)
 const editId = ref(0)
 const editForm = reactive({
   title: '',
+  authorName: '',
   categoryId: undefined as number | undefined,
   status: 1,
   description: '',
@@ -102,6 +105,7 @@ const editForm = reactive({
 async function openEdit(item: NovelListItem) {
   editId.value = item.novelId
   editForm.title = item.title
+  editForm.authorName = item.authorName || ''
   editForm.categoryId = undefined
   editForm.status = item.status || 1
   editForm.description = item.description || ''
@@ -111,6 +115,7 @@ async function openEdit(item: NovelListItem) {
   try {
     const detail = await novelApi.detail(item.novelId)
     editForm.title = detail.title || editForm.title
+    editForm.authorName = detail.authorName || editForm.authorName
     editForm.categoryId = detail.categoryId
     editForm.description = detail.description || ''
     editForm.coverUrl = detail.coverUrl || ''
@@ -134,11 +139,13 @@ async function uploadEditCover(options: UploadRequestOptions) {
 
 async function submitEdit() {
   if (!editForm.title.trim()) return ElMessage.warning('书名不能为空')
+  if (editForm.authorName.trim().length > 20) return ElMessage.warning('作者名不能超过 20 个字')
   editSaving.value = true
   try {
     // PUT /api/Novels/{novelId}，后端只更新非空字段，且校验作者本人
     await novelApi.update(editId.value, {
       title: editForm.title.trim(),
+      authorName: editForm.authorName.trim() || undefined,
       categoryId: editForm.categoryId,
       description: editForm.description.trim() || undefined,
       coverUrl: editForm.coverUrl || undefined,
@@ -157,6 +164,8 @@ async function submitEdit() {
 async function submitCreate() {
   if (!createForm.title.trim()) return ElMessage.warning('请填写书名')
   if (!createForm.categoryId) return ElMessage.warning('请选择分类')
+  // 后端限制 20 字符，这里先拦一次，避免白跑一趟请求
+  if (createForm.authorName.trim().length > 20) return ElMessage.warning('作者名不能超过 20 个字')
   creating.value = true
   try {
     await novelApi.create({
@@ -164,6 +173,8 @@ async function submitCreate() {
       title: createForm.title.trim(),
       coverUrl: createForm.coverUrl,
       description: createForm.description.trim(),
+      // 留空就不发这个字段，后端会自动回退成登录账号的昵称
+      authorName: createForm.authorName.trim() || undefined,
     })
     ElMessage.success('创建成功')
     createVisible.value = false
@@ -297,6 +308,15 @@ onMounted(async () => {
           <el-input v-model="editForm.title" maxlength="60" show-word-limit />
         </el-form-item>
 
+        <el-form-item label="作者名">
+          <el-input
+            v-model="editForm.authorName"
+            maxlength="20"
+            show-word-limit
+            placeholder="留空则保持原样（后端只更新非空字段）"
+          />
+        </el-form-item>
+
         <el-form-item label="分类">
           <el-select v-model="editForm.categoryId" placeholder="不修改分类" clearable style="width: 100%">
             <el-option
@@ -359,6 +379,15 @@ onMounted(async () => {
       <el-form label-width="72px" label-position="right">
         <el-form-item label="书名" required>
           <el-input v-model="createForm.title" maxlength="60" show-word-limit placeholder="例如：转生的大圣女" />
+        </el-form-item>
+
+        <el-form-item label="作者名">
+          <el-input
+            v-model="createForm.authorName"
+            maxlength="20"
+            show-word-limit
+            placeholder="留空则使用你的账号昵称"
+          />
         </el-form-item>
 
         <el-form-item label="分类" required>
@@ -602,5 +631,55 @@ onMounted(async () => {
   margin-left: 10px;
   font-size: 12px;
   color: #9aa6b2;
+}
+
+/* ===== 手机端适配：只影响 <=760px，桌面端样式完全不变 ===== */
+@media (max-width: 760px) {
+  .mn-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mn-head__title {
+    font-size: 20px;
+  }
+
+  .mn-item {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .mn-item__cover {
+    width: 68px;
+    height: 91px;
+  }
+
+  .mn-item__title {
+    font-size: 14px;
+  }
+
+  .mn-item__desc {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  /* 操作按钮换行铺满一行，避免挤出屏幕 */
+  .mn-item__actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mn-item__actions :deep(.el-button) {
+    margin-left: 0;
+  }
+
+  .cover-upload {
+    gap: 10px;
+  }
+
+  .cover-upload__preview {
+    width: 68px;
+    height: 91px;
+  }
 }
 </style>

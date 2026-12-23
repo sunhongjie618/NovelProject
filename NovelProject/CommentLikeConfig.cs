@@ -9,9 +9,7 @@ namespace NovelProject
         {
             builder.ToTable("T_CommentLikes");
             builder.HasKey(l => l.LikeId);
-            builder.Property(l => l.CreateTime)
-                .IsRequired()
-                .HasDefaultValue(DateTime.UtcNow);
+            builder.Property(l => l.CreateTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
 
             builder.HasIndex(l => new { l.UserId, l.CommentId }).IsUnique();//一个用户只能给一条评论点赞一次
             builder.HasIndex(l => l.NovelId);

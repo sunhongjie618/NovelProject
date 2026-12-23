@@ -11,7 +11,7 @@ namespace NovelProject
             builder.HasKey(f => f.FavoriteId);
             builder.Property(f => f.UserId).IsRequired();
             builder.Property(f => f.NovelId).IsRequired();
-            builder.Property(f=>f.CreateTime).IsRequired().HasDefaultValue(DateTime.UtcNow);
+            builder.Property(f => f.CreateTime).IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
             builder.Property(f => f.IsDeleted).IsRequired().HasDefaultValue(false);
 
             builder.HasIndex(f => new { f.UserId, f.NovelId }).IsUnique();

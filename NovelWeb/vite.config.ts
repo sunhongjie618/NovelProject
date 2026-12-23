@@ -16,6 +16,13 @@ export default defineConfig({
     },
   },
 
+  build: {
+    // 别把 @media (max-width: 860px) 压缩成 @media (width<=860px)：
+    // 后者是 CSS 媒体查询范围语法，iOS 16.4 / Android WebView 104 以下不支持，
+    // 会直接导致手机上所有响应式样式失效。这里把下限写老一点。
+    cssTarget: ['chrome87', 'safari14', 'firefox78', 'edge88'],
+  },
+
   server: {
     port: 5173,
     // 首屏要编译的模块提前预热，避免「打开页面先空白几秒」
